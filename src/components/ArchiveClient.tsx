@@ -230,7 +230,7 @@ export default function ArchiveClient() {
             </div>
             <span className="inline-flex w-fit items-center gap-1.5 border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 font-mono text-[11px] text-emerald-300">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              gemini-2.5-flash (@google/genai)
+              gemini-3.5-flash-lite (@google/genai)
             </span>
           </div>
 
