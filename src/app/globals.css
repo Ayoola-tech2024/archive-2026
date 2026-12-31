@@ -1,0 +1,28 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  border-color: #27272a;
+}
+
+html {
+  background-color: #09090b;
+  color: #f4f4f5;
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: #09090b;
+  background-image:
+    linear-gradient(to right, rgba(39, 39, 42, 0.22) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(39, 39, 42, 0.22) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
