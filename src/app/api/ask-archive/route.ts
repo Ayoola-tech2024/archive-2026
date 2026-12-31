@@ -17,6 +17,11 @@ ARCHIVE CONTEXT:
 ${ARCHIVE_CONTEXT_TEXT}
 `.trim();
 
+const PRIMARY_MODEL = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
+const FALLBACK_MODELS = [PRIMARY_MODEL, "gemini-3.5-flash-lite", "gemini-2.5-flash"].filter(
+  (m, idx, arr) => Boolean(m) && arr.indexOf(m) === idx
+);
+
 function stripEmDashes(text: string): string {
   return text.replace(/\s*\u2014\s*/g, ", ").replace(/\s*\u2013\s*/g, " - ").trim();
 }
@@ -45,34 +50,52 @@ export async function POST(request: Request) {
       return NextResponse.json(
         {
           error:
-            "GEMINI_API_KEY is not configured on this server yet. Add GEMINI_API_KEY to your environment variables to enable live Gemini 2.5 Flash answers.",
+            "GEMINI_API_KEY is not configured on this server yet. Add GEMINI_API_KEY to your environment variables to enable live Gemini answers.",
         },
         { status: 503 }
       );
     }
 
     const ai = new GoogleGenAI({ apiKey });
-    const response = await ai.models.generateContent({
-      model: "gemini-2.5-flash",
-      contents: question,
-      config: {
-        systemInstruction: SYSTEM_INSTRUCTION,
-        temperature: 0.2,
-        maxOutputTokens: 320,
-      },
-    });
+    let rawAnswer = "";
+    let usedModel = PRIMARY_MODEL;
+    let lastError: unknown = null;
 
-    const rawAnswer = response.text?.trim() || "";
+    for (const model of FALLBACK_MODELS) {
+      try {
+        const response = await ai.models.generateContent({
+          model,
+          contents: question,
+          config: {
+            systemInstruction: SYSTEM_INSTRUCTION,
+            temperature: 0.2,
+            maxOutputTokens: 320,
+          },
+        });
+        const text = response.text?.trim() || "";
+        if (text) {
+          rawAnswer = text;
+          usedModel = model;
+          break;
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
     if (!rawAnswer) {
+      if (lastError) {
+        console.error("[ask-archive] Gemini error:", lastError instanceof Error ? lastError.message : lastError);
+      }
       return NextResponse.json(
-        { error: "Gemini returned an empty response. Please try asking again." },
+        { error: "Could not reach Gemini right now. Please try again in a moment." },
         { status: 502 }
       );
     }
 
     return NextResponse.json({
       answer: stripEmDashes(rawAnswer),
-      model: "gemini-2.5-flash",
+      model: usedModel,
     });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Unexpected server error";
